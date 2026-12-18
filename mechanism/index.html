@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC car mechanism check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#131518);--ink:light-dark(#16181b,#eceae6);--mute:light-dark(#5d6168,#a3a7ad);--panel:light-dark(#fff,#1d2024);--line:light-dark(#dcd8d0,#2e3238);--asph:#2b2e33;--yel:#ffc400;--red:#e5322d;--ok:#2e9d5b;--warn:#e08a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700}
+header{background:var(--asph);color:#f4f2ee;padding:20px max(4vw,16px) 18px}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+#verdict{margin:8px 0 0;font-size:18px;max-width:75ch;color:#e9e6df}
+#verdict b{color:var(--yel)}
+main{max-width:1240px;margin:0 auto;padding:16px max(2vw,16px) 40px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{font:700 18px "Barlow Condensed",sans-serif;padding:8px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:8px}
+.tabs button[aria-selected=true]{background:var(--yel);color:#111;border-color:var(--yel)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--ok)}
+.dot.fail{background:var(--red)}.dot.warn{background:var(--warn)}
+.stage{position:relative;background:var(--asph);border-radius:10px;overflow:hidden;height:min(64vh,600px);min-height:340px}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+.hud{position:absolute;left:12px;top:10px;right:12px;color:#ecebe7;font-size:15px;pointer-events:none;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hud .clash{color:#ff7b74;font-weight:600}
+.hint{position:absolute;left:12px;bottom:8px;color:#bdb8ae;font-size:14px;pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#eee;font-size:18px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px}
+.bar input[type=range]{flex:1 1 220px;height:44px;accent-color:var(--yel)}
+.bar label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px}
+.bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--yel)}
+button.act{font:700 18px "Barlow Condensed",sans-serif;padding:8px 18px;min-height:44px;border-radius:8px;border:0;background:var(--yel);color:#111;cursor:pointer;min-width:92px}
+button:focus-visible,input:focus-visible,#cv:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#mdesc{color:var(--mute);margin:8px 0 0;max-width:80ch}
+section{margin-top:28px}
+section h2{font-size:26px;margin:0 0 8px}
+.tests{display:grid;gap:10px}
+.test{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tag{font:700 17px "Barlow Condensed",sans-serif;text-align:center;border-radius:6px;padding:4px 0;color:#fff;align-self:start}
+.tag.pass{background:var(--ok)}.tag.warn{background:var(--warn)}.tag.fail{background:var(--red)}
+.test h3{margin:0;font-size:19px}
+.test p{margin:2px 0 0;color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+.tbl{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Barlow Condensed",sans-serif;font-size:17px}
+tr:last-child td{border-bottom:0}
+td.num{white-space:nowrap}
+.bad{color:var(--red);font-weight:600}
+.notes{font-size:15px;color:var(--mute);max-width:80ch}
+.notes li{margin:3px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a href="/" style="position:fixed;top:10px;right:14px;z-index:50;font:600 13px Barlow,sans-serif;color:inherit;opacity:.7;text-decoration:none">← All simulations</a>
+
+<header>
+<h1>RC car mechanism check</h1>
+<p id="verdict">Loading the CAD meshes…</p>
+</header>
+<main>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="stage">
+  <canvas id="cv" tabindex="0" aria-label="3D view of the mechanism; drag to orbit, scroll or pinch to zoom"></canvas>
+  <div class="hud"><span id="hinfo"></span><span id="hclash"></span></div>
+  <div class="hint">Drag to orbit · right-drag or two fingers to pan · scroll or pinch to zoom</div>
+  <div id="loading">Loading meshes…</div>
+</div>
+<div class="bar">
+  <button class="act" id="play" aria-label="Pause">Pause</button>
+  <input type="range" id="frame" min="0" max="0" value="0" aria-label="Frame">
+  <label><input type="checkbox" id="ghost" checked> Ghost the housings</label>
+  <label><input type="checkbox" id="others"> Show the rest of the car</label>
+</div>
+<p id="mdesc"></p>
+<section>
+  <h2>Problems found and fixed</h2>
+  <p class="notes">The first run on the earlier design found these. All are fixed in the CAD files, and the results below are for the fixed design.</p>
+  <div class="tests" id="fixed"></div>
+</section>
+<section>
+  <h2>Results</h2>
+  <div class="tests" id="tests"></div>
+</section>
+<section>
+  <h2>Can anything slide off?</h2>
+  <p class="notes">Each part was pushed along its axis in 0.5 mm steps until it hit a neighbour. Grub screws, bolts and nuts are not modelled, so these are the distances the geometry alone allows.</p>
+  <div class="tbl"><table><thead><tr><th>Part</th><th>Pushed one way</th><th>Pushed the other way</th></tr></thead><tbody id="slides"></tbody></table></div>
+</section>
+<section>
+  <h2>How this was checked</h2>
+  <ul class="notes">
+    <li>Every part is the exact solid from the FreeCAD file. Each motion moves the parts with the real ratios (25:35, 15:45, 9:36 bevel, 15:10 spiders, 15 mm steering pinion radius, tie-rod geometry solved at every step).</li>
+    <li>At every frame each moving part is intersected with every part near it. Overlap over 1 mm³ that wasn't already there at rest counts as a clash.</li>
+    <li>Not checked: flex of printed parts, print tolerances, and anything a screw or bolt does.</li>
+  </ul>
+</section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const MOTIONS = [
+  { id: 'drive_high', name: 'Drive · high gear', desc: 'Motor turns the input shaft; the 25T drives the 35T, which is locked to the output shaft by the dog collar. The output shaft turns the bevel pinion, the crown, and both rear wheels.' },
+  { id: 'drive_low', name: 'Drive · low gear', desc: 'Same drivetrain with the collar shifted into the 45T: 3:1 in the gearbox, 14.4:1 overall.' },
+  { id: 'shift', frame: /dog_|shift_|fork|clevis|gear_(high|low)/, name: 'Shift', desc: 'The shift servo turns its lever, the link pushes the clevis, the 6 mm rod slides the fork, and the fork moves the dog collar from high, through neutral, into low.' },
+  { id: 'steer', name: 'Steering', desc: 'The servo turns the 20T pinion, the rack slides ±15 mm, and the tie rods swing both knuckles with Ackermann geometry (the inside wheel turns more).' },
+  { id: 'diff', frame: /^diff_(crown|side|spider)|rear_axle_coupler/, name: 'Differential', desc: 'Cornering: the crown is held still, the left wheel turns forward and the right one backward, with the spider gears spinning on the cross pin between them.' }
+];
+const HOUSINGS = /gearbox_case|diff_housing|rack_housing|steering_servo_mount|shift_servo_mount|motor_mount|rear_axle_tube|servo_MG996R|motor_RS775|front_beam/;
+let meta, frames, results, gl, prog, objs = {}, cur = MOTIONS[0].id, fi = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, tAcc = 0, lastT = 0;
+let cam = { yaw: -0.9, pitch: 0.55, dist: 400, tgt: [0, 0, 0] }, camGoal = null;
+
+function colorFor(n, kind) {
+  if (/tyre/.test(n)) return [0.16, 0.16, 0.17];
+  if (/rim/.test(n)) return [0.86, 0.86, 0.88];
+  if (/bearing|kingpin|shaft|axles_8mm|cross_pin|fork_rod/.test(n)) return [0.62, 0.65, 0.7];
+  if (/servo_MG996R/.test(n)) return [0.22, 0.42, 0.85];
+  if (/motor_RS775|coupler_5x8/.test(n)) return [0.25, 0.26, 0.28];
+  if (/case|housing|mount|beam|splice|tube/.test(n)) return [0.45, 0.72, 0.45];
+  if (/spacer/.test(n)) return [0.7, 0.5, 0.9];
+  if (/gear|pinion|crown|spider|rack/.test(n)) return [0.98, 0.74, 0.1];
+  if (/dog_|shift_fork|clevis|lever|link/.test(n)) return [0.2, 0.75, 0.75];
+  if (/knuckle|tie_rod|hub/.test(n)) return [0.92, 0.42, 0.24];
+  if (/chassis/.test(n)) return [0.55, 0.56, 0.6];
+  return [0.45, 0.72, 0.45];
+}
+
+// ---------- WebGL ----------
+const VS = `#version 300 es
+in vec3 p; uniform mat4 vp; uniform mat4 m; out vec3 w;
+void main(){ vec4 q = m * vec4(p,1.0); w = q.xyz; gl_Position = vp * q; }`;
+const FS = `#version 300 es
+precision highp float; in vec3 w; uniform vec4 col; uniform vec3 eye; out vec4 o;
+void main(){ vec3 n = normalize(cross(dFdx(w), dFdy(w))); vec3 l = normalize(eye - w);
+ if (dot(n,l) < 0.0) n = -n; float d = 0.35 + 0.65*max(dot(n,l),0.0); vec3 k = normalize(vec3(0.3,-0.4,1.0));
+ d += 0.15*max(dot(n,k),0.0); o = vec4(col.rgb*d, col.a); }`;
+function initGL(buf) {
+  const cv = $('cv'); gl = cv.getContext('webgl2', { antialias: true });
+  if (!gl) { initSW(buf); return true; }
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  for (const m of meta) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buf, m.voff, m.nv * 3), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(buf, m.ioff, m.nt * 3), gl.STATIC_DRAW);
+    const f = new Float32Array(buf, m.voff, m.nv * 3); let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < f.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], f[i + k]); hi[k] = Math.max(hi[k], f[i + k]); }
+    objs[m.name] = { vao, n: m.nt * 3, col: colorFor(m.name, m.kind), lo, hi, kind: m.kind };
+  }
+  gl.bindVertexArray(null);
+  return true;
+}
+const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+function m12to16(a) { return [a[0], a[4], a[8], 0, a[1], a[5], a[9], 0, a[2], a[6], a[10], 0, a[3], a[7], a[11], 1]; }
+function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+function persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; }
+function lookAt(e, c, u) {
+  const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x);
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
+}
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+function eyePos() { const c = Math.cos(cam.pitch); return [cam.tgt[0] + cam.dist * c * Math.cos(cam.yaw), cam.tgt[1] + cam.dist * c * Math.sin(cam.yaw), cam.tgt[2] + cam.dist * Math.sin(cam.pitch)]; }
+
+function focusSet(mid) {
+  const f = frames[mid]; const s = new Set();
+  for (const fr of f) for (const n in fr.pls) s.add(n);
+  for (const fr of f) for (const c of fr.clashes) { s.add(c[0]); s.add(c[1]); }
+  return s;
+}
+function nearSet(mid, moving) {
+  let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (const n of moving) { const o = objs[n]; if (!o || /wheel_rim|tyre/.test(n) && mid !== 'steer') continue; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], o.lo[k]); hi[k] = Math.max(hi[k], o.hi[k]); } }
+  const pad = 15, s = new Set();
+  for (const n in objs) { const o = objs[n]; let ok = true; for (let k = 0; k < 3; k++) if (o.hi[k] < lo[k] - pad || o.lo[k] > hi[k] + pad) ok = false; if (ok) s.add(n); }
+  return { s, lo, hi };
+}
+let view = {};
+function setMotion(mid, keepCam) {
+  cur = mid; fi = 0; tAcc = 0;
+  const fx = MOTIONS.find(m => m.id === mid).frame;
+  const moving = focusSet(mid), nr = nearSet(mid, [...moving].filter(n => (!/tyre|rim/.test(n) || mid === 'steer') && (!fx || fx.test(n))));
+  view = { moving, near: nr.s };
+  $('frame').max = frames[mid].length - 1; $('frame').value = 0;
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.m === mid);
+  $('mdesc').textContent = MOTIONS.find(m => m.id === mid).desc;
+  if (!keepCam) {
+    const c = [(nr.lo[0] + nr.hi[0]) / 2, (nr.lo[1] + nr.hi[1]) / 2, (nr.lo[2] + nr.hi[2]) / 2];
+    const r = Math.max(60, Math.hypot(nr.hi[0] - nr.lo[0], nr.hi[1] - nr.lo[1], nr.hi[2] - nr.lo[2]) * 0.62);
+    camGoal = { tgt: c, dist: r / Math.tan(0.4) * 0.9 };
+  }
+}
+// ---------- software renderer (browsers without WebGL) ----------
+let sw = null;
+function initSW(buf) {
+  sw = { ctx: $('cv').getContext('2d'), key: '' };
+  for (const m of meta) {
+    const p = new Float32Array(buf, m.voff, m.nv * 3), idx = new Uint32Array(buf, m.ioff, m.nt * 3);
+    let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[i + k]); hi[k] = Math.max(hi[k], p[i + k]); }
+    objs[m.name] = { p, idx, col: colorFor(m.name, m.kind), lo, hi, kind: m.kind };
+  }
+}
+function swFrame(w, h) {
+  const key = JSON.stringify([cur, fi, cam, w, h, $('ghost').checked, $('others').checked]);
+  const fr = frames[cur][fi];
+  if (key === sw.key) return; sw.key = key;
+  const e = eyePos(); const vp = mul(persp(0.8, w / h, Math.max(1, cam.dist * 0.02), cam.dist * 8 + 2000), lookAt(e, cam.tgt, [0, 0, 1]));
+  const clashSet = new Set(); for (const c of fr.clashes) { clashSet.add(c[0]); clashSet.add(c[1]); }
+  const showAll = $('others').checked, ghost = $('ghost').checked, list = [];
+  for (const n in objs) {
+    const inView = view.moving.has(n) || view.near.has(n) || clashSet.has(n);
+    if (!inView && !showAll) continue;
+    const o = objs[n]; let a = 1, c = o.col;
+    if (clashSet.has(n)) c = [0.95, 0.15, 0.12];
+    else if (!view.moving.has(n) && (ghost && HOUSINGS.test(n) || !inView)) a = inView ? 0.16 : 0.1;
+    list.push([n, c, a]);
+  }
+  const cv = $('cv'), S = Math.min(1, 760 / w), W = Math.max(2, Math.round(w * S)), H = Math.max(2, Math.round(h * S));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const img = sw.ctx.createImageData(W, H), px = img.data, zb = new Float32Array(W * H).fill(Infinity);
+  for (let i = 0; i < W * H; i++) { px[i * 4] = 43; px[i * 4 + 1] = 46; px[i * 4 + 2] = 51; px[i * 4 + 3] = 255; }
+  const kd = norm([0.3, -0.4, 1]);
+  for (const pass of [0, 1]) for (const [n, c, a] of list) {
+    if ((a < 1) !== (pass === 1)) continue;
+    const o = objs[n], pl = fr.pls[n], M = pl ? m12to16(pl) : I4, T = mul(vp, M), P_ = o.p, nv = P_.length / 3;
+    const sx = new Float32Array(nv), sy = new Float32Array(nv), sz = new Float32Array(nv), wx = new Float32Array(nv), wy = new Float32Array(nv), wz = new Float32Array(nv);
+    for (let i = 0; i < nv; i++) {
+      const x = P_[i * 3], y = P_[i * 3 + 1], z = P_[i * 3 + 2];
+      const cw = T[3] * x + T[7] * y + T[11] * z + T[15];
+      sx[i] = ((T[0] * x + T[4] * y + T[8] * z + T[12]) / cw * 0.5 + 0.5) * W;
+      sy[i] = (0.5 - (T[1] * x + T[5] * y + T[9] * z + T[13]) / cw * 0.5) * H;
+      sz[i] = cw > 0 ? cw : -1;
+      wx[i] = M[0] * x + M[4] * y + M[8] * z + M[12]; wy[i] = M[1] * x + M[5] * y + M[9] * z + M[13]; wz[i] = M[2] * x + M[6] * y + M[10] * z + M[14];
+    }
+    const id = o.idx;
+    for (let t = 0; t < id.length; t += 3) {
+      const i0 = id[t], i1 = id[t + 1], i2 = id[t + 2];
+      if (sz[i0] < 0 || sz[i1] < 0 || sz[i2] < 0) continue;
+      const x0 = sx[i0], y0 = sy[i0], x1 = sx[i1], y1 = sy[i1], x2 = sx[i2], y2 = sy[i2];
+      const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if (Math.abs(area) < 1e-6) continue;
+      const minx = Math.max(0, Math.floor(Math.min(x0, x1, x2))), maxx = Math.min(W - 1, Math.ceil(Math.max(x0, x1, x2)));
+      const miny = Math.max(0, Math.floor(Math.min(y0, y1, y2))), maxy = Math.min(H - 1, Math.ceil(Math.max(y0, y1, y2)));
+      if (minx > maxx || miny > maxy) continue;
+      const ax = wx[i1] - wx[i0], ay = wy[i1] - wy[i0], az = wz[i1] - wz[i0], bx = wx[i2] - wx[i0], by = wy[i2] - wy[i0], bz = wz[i2] - wz[i0];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const lx = e[0] - wx[i0], ly = e[1] - wy[i0], lz = e[2] - wz[i0], ll = Math.hypot(lx, ly, lz) || 1;
+      let dl = (nx * lx + ny * ly + nz * lz) / ll; const sg = dl < 0 ? -1 : 1; dl = Math.abs(dl);
+      const sh = 0.35 + 0.65 * dl + 0.15 * Math.max(0, sg * (nx * kd[0] + ny * kd[1] + nz * kd[2]));
+      const r = Math.min(255, c[0] * sh * 255), g = Math.min(255, c[1] * sh * 255), b = Math.min(255, c[2] * sh * 255);
+      const z0 = sz[i0], z1 = sz[i1], z2 = sz[i2], inv = 1 / area;
+      for (let yy = miny; yy <= maxy; yy++) {
+        const py = yy + 0.5;
+        for (let xx = minx; xx <= maxx; xx++) {
+          const pxx = xx + 0.5;
+          const w0 = ((x1 - pxx) * (y2 - py) - (x2 - pxx) * (y1 - py)) * inv, w1 = ((x2 - pxx) * (y0 - py) - (x0 - pxx) * (y2 - py)) * inv, w2 = 1 - w0 - w1;
+          if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+          const z = w0 * z0 + w1 * z1 + w2 * z2, k = yy * W + xx;
+          if (z >= zb[k]) continue;
+          const q = k * 4;
+          if (a >= 1) { zb[k] = z; px[q] = r; px[q + 1] = g; px[q + 2] = b; }
+          else { px[q] += (r - px[q]) * a; px[q + 1] += (g - px[q + 1]) * a; px[q + 2] += (b - px[q + 2]) * a; }
+        }
+      }
+    }
+  }
+  sw.ctx.putImageData(img, 0, 0);
+  hud(fr);
+}
+function draw() {
+  const cv = $('cv'), dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (sw) { swFrame(w, h); return; }
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.169, 0.18, 0.2, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+  const e = eyePos(); const vp = mul(persp(0.8, w / h, Math.max(1, cam.dist * 0.02), cam.dist * 8 + 2000), lookAt(e, cam.tgt, [0, 0, 1]));
+  const U = n => gl.getUniformLocation(prog, n);
+  gl.uniformMatrix4fv(U('vp'), false, vp); gl.uniform3fv(U('eye'), e);
+  const fr = frames[cur][fi], clashSet = new Set(); for (const c of fr.clashes) { clashSet.add(c[0]); clashSet.add(c[1]); }
+  const showAll = $('others').checked, ghost = $('ghost').checked;
+  const opaque = [], trans = [];
+  for (const n in objs) {
+    const inView = view.moving.has(n) || view.near.has(n) || clashSet.has(n);
+    if (!inView && !showAll) continue;
+    const o = objs[n]; let a = 1, c = o.col;
+    if (clashSet.has(n)) c = [0.95, 0.15, 0.12];
+    else if (!view.moving.has(n) && (ghost && HOUSINGS.test(n) || !inView)) a = inView ? 0.16 : 0.1;
+    (a < 1 ? trans : opaque).push([n, c, a]);
+  }
+  const go = (list) => { for (const [n, c, a] of list) {
+    const o = objs[n]; const pl = fr.pls[n];
+    gl.uniformMatrix4fv(U('m'), false, pl ? m12to16(pl) : I4); gl.uniform4f(U('col'), c[0], c[1], c[2], a);
+    gl.bindVertexArray(o.vao); gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0);
+  } };
+  gl.disable(gl.BLEND); gl.depthMask(true); go(opaque);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); go(trans); gl.depthMask(true);
+  hud(fr);
+}
+function hud(fr) {
+  const inf = fr.info, lab = { input_deg: 'motor', output_deg: 'output shaft', collar_mm: 'collar', servo_deg: 'servo', link_error_mm: 'link misfit', rack_mm: 'rack', wheel_left_deg: 'left wheel', wheel_right_deg: 'right wheel', left_wheel_deg: 'left wheel', right_wheel_deg: 'right wheel' };
+  const unit = k => /_mm$/.test(k) ? ' mm' : '°';
+  $('hinfo').textContent = Object.entries(inf).filter(([k, v]) => !(k === 'link_error_mm' && Math.abs(v) < 0.05)).map(([k, v]) => `${lab[k] || k} ${v > 0 && /mm/.test(k) && k !== 'link_error_mm' ? '+' : ''}${v}${unit(k)}`).join(' · ');
+  $('hclash').innerHTML = fr.clashes.length ? `<span class="clash">Clash: ${fr.clashes.slice(0, 2).map(c => `${pretty(c[0])} ↔ ${pretty(c[1])} (${c[2]} mm³)`).join(', ')}${fr.clashes.length > 2 ? ` +${fr.clashes.length - 2}` : ''}</span>` : '';
+}
+const pretty = n => n.replace(/#\d+$/, '').replace(/_/g, ' ');
+function loop(t) {
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  if (camGoal) { const k = Math.min(1, dt * 5); for (let i = 0; i < 3; i++) cam.tgt[i] += (camGoal.tgt[i] - cam.tgt[i]) * k; cam.dist += (camGoal.dist - cam.dist) * k; if (Math.abs(camGoal.dist - cam.dist) < 0.5) camGoal = null; }
+  if (playing) { tAcc += dt; const per = sw ? 0.25 : 0.12; while (tAcc > per) { tAcc -= per; fi = (fi + 1) % frames[cur].length; $('frame').value = fi; } }
+  draw(); requestAnimationFrame(loop);
+}
+// ---------- controls ----------
+function controls() {
+  const cv = $('cv'); const ptrs = new Map(); let pinch0 = null;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); camGoal = null; });
+  cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); pinch0 = null; });
+  cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch0 = null; });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  const pan = (dx, dy) => { const s = cam.dist * 0.0016; const r = [-Math.sin(cam.yaw), Math.cos(cam.yaw), 0]; const u = [-Math.sin(cam.pitch) * Math.cos(cam.yaw), -Math.sin(cam.pitch) * Math.sin(cam.yaw), Math.cos(cam.pitch)];
+    for (let i = 0; i < 3; i++) cam.tgt[i] += (-dx * r[i] + dy * u[i]) * s; };
+  cv.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch0) cam.dist = Math.max(20, Math.min(3000, cam.dist * pinch0 / d)); pinch0 = d; pan(dx / 2, dy / 2); return;
+    }
+    if (p.b === 2 || e.shiftKey) pan(dx, dy);
+    else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + dy * 0.008)); }
+  });
+  cv.addEventListener('wheel', e => { e.preventDefault(); camGoal = null; cam.dist = Math.max(20, Math.min(3000, cam.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+  cv.addEventListener('keydown', e => {
+    const k = e.key; if (k === 'ArrowLeft') cam.yaw += 0.1; else if (k === 'ArrowRight') cam.yaw -= 0.1; else if (k === 'ArrowUp') cam.pitch = Math.min(1.45, cam.pitch + 0.1); else if (k === 'ArrowDown') cam.pitch = Math.max(-1.45, cam.pitch - 0.1);
+    else if (k === '+' || k === '=') cam.dist *= 0.9; else if (k === '-') cam.dist *= 1.1; else return; e.preventDefault(); });
+  $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); });
+  $('frame').addEventListener('input', () => { fi = +$('frame').value; playing = false; $('play').textContent = 'Play'; });
+}
+function statusOf(mid) {
+  const ts = results.tests.filter(t => t.motion === mid);
+  const anyClash = frames[mid].some(f => f.clashes.length);
+  if (ts.some(t => t.status === 'fail') || anyClash) return 'fail';
+  if (ts.some(t => t.status === 'warn')) return 'warn';
+  if (mid === 'shift' && results.tests.some(t => /Dog clutch/.test(t.name) && t.status !== 'pass')) return results.tests.some(t => /Dog clutch/.test(t.name) && t.status === 'fail') ? 'fail' : 'warn';
+  return 'pass';
+}
+function renderResults() {
+  const lab = { pass: 'PASS', warn: 'CLOSE', fail: 'FAIL' };
+  $('tests').innerHTML = results.tests.map(t => `<div class="test"><div class="tag ${t.status}">${lab[t.status]}</div><div><h3>${t.name}</h3><p>${esc(t.detail).replace(/(\w+(?:_\w+)+)(?:#\d+)?/g, (m, a) => a.replace(/_/g, ' '))}</p></div></div>`).join('');
+  const f = h => h ? `${h[0].toFixed(1)} mm, then hits ${pretty(h[1])}` : '<span class="bad">more than 12 mm: nothing stops it</span>';
+  $('slides').innerHTML = results.slides.map(s => `<tr><td>${esc(s.part)}</td><td class="num">${f(s.plus)}</td><td class="num">${f(s.minus)}</td></tr>`).join('');
+  $('fixed').innerHTML = (results.fixed || []).map(t => `<div class="test"><div class="tag pass">FIXED</div><div><h3>${esc(t.name)}</h3><p>${esc(t.detail)}</p></div></div>`).join('');
+  const fails = results.tests.filter(t => t.status === 'fail'), warns = results.tests.filter(t => t.status === 'warn');
+  $('verdict').innerHTML = fails.length ? `<b>${fails.length} problem${fails.length > 1 ? 's' : ''} found:</b> ${fails.map(t => t.name.toLowerCase()).join('; ')}.${warns.length ? ` Plus ${warns.length} to watch.` : ''} Everything else moves without clashing.`
+    : warns.length ? `Everything moves without clashing. <b>${warns.length} thing${warns.length > 1 ? 's' : ''} to watch</b> below.` : `<b>Every mechanism moves through its full range without clashing</b>, and nothing can slide off.`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function start(saved) {
+  try {
+    const [m, fr, rs, bin] = await Promise.all([fetch('meshes.json').then(r => r.json()), fetch('frames.json').then(r => r.json()), fetch('results.json').then(r => r.json()), fetch('meshes.b64.txt').then(r => r.text()).then(t => { const s = atob(t.trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; })]);
+    meta = m; frames = fr; results = rs; window.__bin = bin;
+  } catch (e) { $('loading').textContent = 'Couldn’t load the mesh files.'; return; }
+  renderResults();
+  $('tabs').innerHTML = MOTIONS.filter(m => frames[m.id]).map(m => `<button role="tab" data-m="${m.id}"><span class="dot ${statusOf(m.id)}"></span>${m.name}</button>`).join('');
+  for (const b of $('tabs').children) b.addEventListener('click', () => setMotion(b.dataset.m));
+  if (!initGL(window.__bin)) return;
+  $('loading').remove(); controls();
+  if (saved && saved.cam) { Object.assign(cam, saved.cam); }
+  setMotion(saved && saved.cur && frames[saved.cur] ? saved.cur : cur, !!(saved && saved.cam));
+  if (saved && saved.ghost !== undefined) $('ghost').checked = saved.ghost;
+  if (saved && saved.others !== undefined) $('others').checked = saved.others;
+  requestAnimationFrame(t => { lastT = t; requestAnimationFrame(loop); });
+}
+window.claude?.hot?.snapshot?.(() => ({ cur, cam: { ...cam, tgt: [...cam.tgt] }, ghost: $('ghost').checked, others: $('others').checked }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

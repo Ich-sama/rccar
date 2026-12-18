@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC car simulations</title>
+<meta name="description" content="Physics and mechanism simulations of a 3D-printed 1:5 RC car with a two-speed gearbox, open differential and Ackermann steering.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#131518);--ink:light-dark(#16181b,#eceae6);--mute:light-dark(#5d6168,#a3a7ad);--panel:light-dark(#fff,#1d2024);--line:light-dark(#dcd8d0,#2e3238);--yel:#ffc400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,sans-serif}
+main{max-width:860px;margin:0 auto;padding:56px 20px}
+h1{font:700 44px/1.05 "Barlow Condensed",sans-serif;margin:0 0 10px}
+p.lead{color:var(--mute);margin:0 0 36px;max-width:60ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+a.card:hover{border-color:var(--yel);transform:translateY(-2px)}
+a.card h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}
+a.card p{margin:0;color:var(--mute)}
+a.card span{display:inline-block;margin-top:14px;font-weight:600;color:var(--yel)}
+</style>
+</head>
+<body>
+<main>
+<h1>RC car simulations</h1>
+<p class="lead">A 3D-printed 1:5 RC car with a two-speed servo-shifted gearbox, open bevel differential and rack-and-pinion Ackermann steering, tested before printing.</p>
+<div class="cards">
+<a class="card" href="drive/"><h2>Test drive</h2><p>Drive it with the keyboard or touch while gauges show motor current, speed and how close each printed part is to breaking. Includes an automatic test bench.</p><span>Open →</span></a>
+<a class="card" href="mechanism/"><h2>Mechanism check</h2><p>Every gear, the gear shift, the steering and the differential moved through their full range in 3D, checked for clashes and parts sliding off.</p><span>Open →</span></a>
+</div>
+</main>
+</body>
+</html>

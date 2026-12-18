@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC car test drive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#131518);--ink:light-dark(#16181b,#eceae6);--mute:light-dark(#5d6168,#a3a7ad);--panel:light-dark(#fff,#1d2024);--line:light-dark(#dcd8d0,#2e3238);--asph:#2b2e33;--yel:#ffc400;--red:#e5322d;--ok:#2e9d5b;--warn:#e08a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700}
+header{background:var(--asph);color:#f4f2ee;padding:20px max(4vw,16px) 18px}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+#verdict{margin:8px 0 0;font-size:18px;max-width:70ch;color:#e9e6df}
+#verdict b{color:var(--yel)}
+main{max-width:1240px;margin:0 auto;padding:16px max(2vw,16px) 40px}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+@media(max-width:860px){.sim{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--asph);border-radius:10px;overflow:hidden;height:min(62vh,560px);min-height:340px}
+#cv{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.keys{position:absolute;left:12px;bottom:10px;color:#cfcac0;font-size:14px;pointer-events:none}
+.pads{position:absolute;inset:auto 10px 10px auto;display:none;gap:8px}
+.pads button{width:58px;height:58px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font:700 18px "Barlow Condensed",sans-serif;touch-action:none}
+.pads button.on{background:var(--yel);color:#111}
+@media(pointer:coarse){.pads{display:grid;grid-template-columns:repeat(4,58px)}.keys{display:none}}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.big{display:flex;gap:18px;align-items:flex-end;margin-bottom:6px}
+.big div{line-height:1}
+.big .num{font-size:52px}
+.big small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+#gear{font-size:52px;color:var(--yel);-webkit-text-stroke:1px #0004}
+.meters{display:grid;gap:8px;margin-top:10px}
+.m{font-size:14px}
+.m .t{display:flex;justify-content:space-between;gap:8px}
+.m .t span:last-child{color:var(--mute);white-space:nowrap}
+.bar{height:9px;border-radius:5px;background:light-dark(#ebe7df,#2b2f35);overflow:hidden;margin-top:3px;position:relative}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:5px}
+.bar b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.6}
+#log{margin-top:12px;font-size:14px;color:var(--mute);min-height:42px}
+#log p{margin:2px 0}
+#log .bad{color:var(--red)}
+.tele{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tele h2,section h2{font-size:24px;margin:0 0 6px}
+#tc{width:100%;height:130px;display:block}
+.legend{font-size:14px;color:var(--mute)}
+.legend span{margin-right:14px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 20px;margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.ctl label{display:block;font-size:14px;font-weight:600}
+.ctl label span{font-weight:400;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--yel)}
+select{width:100%;font:16px Barlow,sans-serif;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+button.act{font:700 18px "Barlow Condensed",sans-serif;padding:10px 18px;min-height:44px;border-radius:8px;border:0;background:var(--yel);color:#111;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,select:focus-visible,input:focus-visible,#cv:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+section{margin-top:28px}
+.tests{display:grid;gap:10px}
+.test{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tag{font:700 17px "Barlow Condensed",sans-serif;text-align:center;border-radius:6px;padding:4px 0;color:#fff;align-self:start}
+.tag.ok{background:var(--ok)}.tag.warn{background:var(--warn)}.tag.fail{background:var(--red)}
+.test h3{margin:0;font-size:17px}
+.test p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.test .vals{color:var(--ink)}
+.notes{font-size:15px;color:var(--mute);max-width:80ch}
+.notes li{margin:3px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a href="/" style="position:fixed;top:10px;right:14px;z-index:50;font:600 13px Barlow,sans-serif;color:inherit;opacity:.7;text-decoration:none">← All simulations</a>
+
+<header>
+<h1>RC car test drive</h1>
+<p id="verdict">Running the test bench…</p>
+</header>
+<main>
+<div class="sim">
+  <div class="stage">
+    <canvas id="cv" tabindex="0" aria-label="Test lot with the car; drive with W A S D, shift with Q and E"></canvas>
+    <div class="keys">W / S throttle &amp; brake · A / D steer · Q low gear · E high gear · R reset</div>
+    <div class="pads">
+      <button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button>
+      <button data-k="thr" aria-label="Throttle">GAS</button><button data-k="brk" aria-label="Brake">BRK</button>
+      <button data-k="low" aria-label="Low gear">L</button><button data-k="high" aria-label="High gear">H</button>
+      <button data-k="reset" aria-label="Reset car">↺</button>
+    </div>
+  </div>
+  <aside>
+    <div class="big">
+      <div><span class="num" id="spd">0.0</span><small>km/h</small></div>
+      <div><span class="num" id="gear">L</span><small>gear</small></div>
+      <div><span class="num" id="amp">0</span><small>motor A</small></div>
+    </div>
+    <div class="meters" id="meters"></div>
+    <div id="log"></div>
+  </aside>
+</div>
+<div class="tele">
+  <h2>Last 10 seconds</h2>
+  <canvas id="tc"></canvas>
+  <div class="legend"><span><i style="background:#ffc400"></i>speed (km/h)</span><span><i style="background:#e5322d"></i>side-gear stub torque (N·m)</span><span><i style="background:#8a8f96"></i>stub limit</span></div>
+</div>
+<div class="ctl">
+  <div><label for="pay">Payload <span id="payv"></span></label><input id="pay" type="range" min="0" max="10" step="0.5" value="0"></div>
+  <div><label for="ilim">ESC current limit <span id="ilimv"></span></label><input id="ilim" type="range" min="15" max="100" step="5" value="100"></div>
+  <div><label for="bat">Battery</label><select id="bat"><option value="7.4">2S LiPo 7.4 V</option><option value="11.1" selected>3S LiPo 11.1 V</option><option value="14.8">4S LiPo 14.8 V</option></select></div>
+  <div><label for="surf">Surface</label><select id="surf"><option value="0.95">Asphalt</option><option value="0.7">Dusty concrete</option><option value="0.8">Carpet</option><option value="0.5">Grass</option></select></div>
+  <div><label for="stub">Diff stubs</label><select id="stub"><option value="3">Printed 10 mm with D-flat (≈3 N·m)</option><option value="7">Upgraded 12 mm hex (≈7 N·m)</option></select></div>
+</div>
+<section>
+  <div class="row"><h2 style="margin:0">Test bench</h2><button class="act" id="run">Run tests with these settings</button><button class="act ghost" id="rst">Reset car</button></div>
+  <div class="tests" id="tests"></div>
+</section>
+<section>
+  <h2>What the model includes</h2>
+  <ul class="notes">
+    <li><b>Geometry from the CAD:</b> 0.48 m wheelbase, 0.432 m track, 180 mm wheels, ±22° steering, Ackermann arms at 19.5°. Gearbox 3.0 : 1 low / 1.4 : 1 high; your crown and pinion 36 : 9 teeth = 4 : 1, so 12 : 1 overall in low and 5.6 : 1 in high.</li>
+    <li><b>Mass:</b> 4.5 kg plus payload, centre of mass 0.23 m ahead of the rear axle (48 % front / 52 % rear, measured from the CAD part volumes with the battery in the middle plate) and 70 mm high. The ESC coasts when you let go of the throttle; S brakes.</li>
+    <li><b>Motor:</b> a typical RS-775 12 V / 12,000 rpm brushed motor (Kv about 1000 rpm/V, 0.15 Ω). Yours may differ; the current limit stands in for the ESC setting.</li>
+    <li><b>Physics:</b> open differential (the less-loaded rear wheel sets the grip), weight transfer front-rear and side-to-side, tyre grip that saturates and drops slightly with load, rolling resistance and air drag, motor and wheel inertia, and the shock when the dog clutch engages at mismatched speed.</li>
+    <li><b>Part limits are estimates</b> for PETG printed with 4+ walls and 50%+ infill: side-gear and pinion stubs about 3 N·m; gear teeth (module 1.5, 12 mm face) about 135 N; MG996R about 1.0 N·m at 6 V; front beam about 80 N per wheel with a ×3 bump margin. Real prints vary a lot with layer direction.</li>
+    <li>Not modelled: jumps and crashes, suspension (there is none), battery sag, motor heating, flex of printed parts.</li>
+  </ul>
+</section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sgn = v => (v > 0) - (v < 0);
+const G = 9.81, KMH = 3.6;
+
+// ---------- parameters ----------
+const S = { pay: 0, ilim: 100, bat: 11.1, surf: 0.95, stub: 3 };
+function params() {
+  const m = 4.5 + S.pay;
+  return {
+    m, L: 0.48, t: 0.432, b: 0.23, a: 0.25, h: 0.07 + 0.02 * S.pay / 10, Rw: 0.09,
+    gl: 3.0, gh: 1.4, gd: 36 / 9, eta: 0.85,
+    Jm: 5e-5, Jw: 0.004, Iz: m * (0.66 ** 2 + 0.49 ** 2) / 12,
+    Ke: 60 / (2 * Math.PI * 1000), Rm: 0.15, Tf: 0.015, V: S.bat, Ilim: S.ilim >= 100 ? 1e9 : S.ilim,
+    mu: S.surf, Cs: 9, crr: 0.03, CdA: 0.06,
+    dMax: 22 * Math.PI / 180, dRate: 132 * Math.PI / 180,
+    rp: 0.015, arm: 0.04, scrub: 0.046, trail: 0.012,
+    tShift: 0.12, tEng: 0.006,
+    lim: { stub: S.stub, pin: 3, tooth: 135, servo: 1.0, beam: 80 },
+    rLow: 0.01125, rHigh: 0.01875, rBevel: 0.01125
+  };
+}
+function fresh() {
+  return { x: 0, y: 0, psi: 0, vx: 0, vy: 0, r: 0, ww: 0, wm: 0, d: 0, dRate: 0, gear: 'L', target: 'L', shiftT: 0,
+    ax: 0, ay: 0, I: 0, Tm: 0, Tside: 0, Tpin: 0, tooth: 0, bevel: 0, servo: 0, beam: 0, trac: 0, slip: 0, spike: 0, wheelLoads: [0, 0, 0, 0], liftWheel: false };
+}
+
+// ---------- one physics step ----------
+function step(s, u, P, dt) {
+  // steering servo (rate-limited)
+  const dT = clamp(u.steer, -1, 1) * P.dMax;
+  const dd = clamp(dT - s.d, -P.dRate * dt, P.dRate * dt);
+  s.dRate = dd / dt; s.d += dd;
+  // gear shift: servo moves the dog collar through neutral
+  if (u.shift && u.shift !== s.target && s.shiftT <= 0) { s.target = u.shift; s.gear = 'N'; s.shiftT = P.tShift; }
+  if (s.shiftT > 0) { s.shiftT -= dt; if (s.shiftT <= 0) engage(s, P); }
+  const Gb = s.gear === 'L' ? P.gl : s.gear === 'H' ? P.gh : 0;
+  const Gt = Gb * P.gd;
+  // motor (brushed DC + ESC current limit; negative throttle = brake/reverse)
+  const Vm = P.V * clamp(u.thr, -1, 1);
+  const I = Math.abs(u.thr) < 0.02 ? 0 : clamp((Vm - P.Ke * s.wm) / P.Rm, -P.Ilim, P.Ilim);   // ESC coasts at neutral (no drag brake)
+  const Tm = P.Ke * I - P.Tf * clamp(s.wm / 5, -1, 1);
+  // normal loads with weight transfer
+  const { m, L, t, a, b, h } = P;
+  const Nf = clamp(m * G * b / L - m * s.ax * h / L, 0, m * G);
+  const Nr = clamp(m * G * a / L + m * s.ax * h / L, 0, m * G);
+  const dLat = m * s.ay * h / t;                  // + = load moves to the right side
+  const fL = Nf / 2 - dLat * 0.6, fR = Nf / 2 + dLat * 0.6;   // front takes 60 % of the side-to-side load transfer (stiffer front), which makes it push instead of spin
+  const rL = Nr / 2 - dLat * 0.4, rR = Nr / 2 + dLat * 0.4;
+  s.wheelLoads = [fL, fR, rL, rR];
+  // tyre load sensitivity: a more heavily loaded tyre grips a little less per newton (this is what makes real cars push rather than spin)
+  const N0 = m * G / 4, muW = n => P.mu * Math.max(0.6, 1 - 0.15 * (n / N0 - 1)), cap = n => n > 0 ? muW(n) * n : 0;
+  const CapF = cap(fL) + cap(fR), CapR = cap(rL) + cap(rR);
+  const Cst = (n2) => P.Cs * 2 * N0 * Math.pow(Math.max(n2, 1e-3) / (2 * N0), 0.7);
+  s.liftWheel = Math.min(fL, fR, rL, rR) < 0;
+  // rear drive force, open diff: the lighter rear wheel limits grip
+  const v = s.vx;
+  const kappa = (s.ww * P.Rw - v) / Math.max(Math.abs(v), 0.3);
+  const FxCap = 2 * cap(Math.max(0, Math.min(rL, rR)));
+  const Fx = FxCap * Math.tanh(kappa / 0.06);
+  s.slip = kappa; s.trac = FxCap > 0 ? Math.abs(Fx) / FxCap : 0;
+  // lateral tyre forces
+  const vabs = Math.max(Math.abs(v), 0.5), dir = v >= 0 ? 1 : -1;
+  const aF = Math.atan2(s.vy + a * s.r, vabs) - s.d * dir;
+  const aR = Math.atan2(s.vy - b * s.r, vabs);
+  const FyF = clamp(-Cst(Nf) * aF, -CapF, CapF);
+  const FyRmax = Math.sqrt(Math.max(0, CapR ** 2 - Fx ** 2));
+  const FyR = clamp(-Cst(Nr) * aR, -FyRmax, FyRmax);
+  // body forces
+  const Frr = Math.abs(v) > 0.05 ? P.crr * m * G * sgn(v) : 0;
+  const Fa = 0.5 * 1.2 * P.CdA * v * Math.abs(v);
+  const Fxb = Fx - FyF * Math.sin(s.d) - Frr - Fa;
+  const Fyb = FyR + FyF * Math.cos(s.d);
+  const Mz = a * FyF * Math.cos(s.d) - b * FyR;
+  s.vx += (Fxb / m + s.vy * s.r) * dt;
+  s.vy += (Fyb / m - s.vx * s.r) * dt;
+  s.r += Mz / P.Iz * dt;
+  if (Math.abs(s.vx) < 0.4) {                     // low speed: blend to rolling kinematics
+    const rk = s.vx * Math.tan(s.d) / L;
+    s.r += (rk - s.r) * Math.min(1, dt * 20); s.vy *= 1 - Math.min(1, dt * 20);
+    if (Math.abs(s.vx) < 0.05 && Math.abs(Fx) < Frr + 0.5 && Math.abs(u.thr) < 0.05) s.vx *= 0.9;
+  }
+  s.ax = Fxb / m; s.ay = Fyb / m;
+  // drivetrain
+  let Tdiff = 0;
+  if (Gt > 0) {
+    const Jeff = P.Jw + P.Jm * Gt * Gt;
+    const Tax = Tm * Gt * P.eta;
+    const dw = (Tax - Fx * P.Rw - 0.02 * sgn(s.ww)) / Jeff;
+    s.ww += dw * dt; s.wm = s.ww * Gt;
+    Tdiff = Tax - P.Jm * Gt * Gt * dw;
+  } else {
+    s.wm += (Tm - 2e-4 * s.wm) / P.Jm * dt;
+    s.ww += (-Fx * P.Rw - 0.02 * sgn(s.ww)) / P.Jw * dt;
+  }
+  s.spike *= Math.exp(-dt / 0.15);
+  s.I = I; s.Tm = Tm;
+  s.Tside = Math.abs(Tdiff) / 2 + s.spike;
+  s.Tpin = Math.abs(Tdiff) / P.gd + s.spike * 2 / P.gd;
+  const rDrv = s.gear === 'H' ? P.rHigh : P.rLow;
+  s.tooth = Gt > 0 ? Math.abs(Tm) / rDrv : 0;
+  s.bevel = s.Tpin / P.rBevel;
+  // steering effort at the servo
+  const sf = 1 / (1 + Math.abs(v) / 0.4);
+  const moving = Math.abs(s.dRate) > 0.02 ? 1 : 0.25;
+  const Mk = Math.abs(FyF) * P.trail + P.mu * Nf * P.scrub * sf * moving;
+  s.servo = Mk / P.arm * P.rp;
+  s.beam = Math.max(fL, fR);
+  // position
+  s.psi += s.r * dt;
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  s.x += (s.vx * c - s.vy * sn) * dt; s.y += (s.vx * sn + s.vy * c) * dt;
+}
+function engage(s, P) {
+  s.gear = s.target;
+  const Gt = (s.gear === 'L' ? P.gl : P.gh) * P.gd;
+  const wNew = (P.Jw * s.ww + P.Jm * Gt * s.wm) / (P.Jw + P.Jm * Gt * Gt);
+  const dWm = wNew * Gt - s.wm;
+  const shock = Math.abs(P.Jm * dWm / P.tEng) * Gt * P.eta / 2;   // N·m at each side stub
+  s.spike = Math.max(s.spike, shock);
+  s.ww = wNew; s.wm = wNew * Gt;
+}
+
+// ---------- test bench ----------
+function runTest(fn, T, init) {
+  const P = params(), s = fresh(); Object.assign(s, init || {});
+  const dt = 1 / 500, out = { pk: { side: 0, pin: 0, tooth: 0, bevel: 0, servo: 0, beam: 0, I: 0, slip: 0 }, t10: null, v: 0, vmax: 0, lift: false, ay: 0 };
+  for (let i = 0, tm = 0; tm < T; i++, tm += dt) {
+    const u = fn(tm, s, out);
+    step(s, u, P, dt);
+    const k = out.pk;
+    k.side = Math.max(k.side, s.Tside); k.pin = Math.max(k.pin, s.Tpin); k.tooth = Math.max(k.tooth, s.tooth);
+    k.bevel = Math.max(k.bevel, s.bevel); k.servo = Math.max(k.servo, s.servo); k.beam = Math.max(k.beam, s.beam);
+    k.I = Math.max(k.I, Math.abs(s.I)); k.slip = Math.max(k.slip, s.slip);
+    if (out.t10 === null && s.vx * KMH >= 10) out.t10 = tm;
+    out.vmax = Math.max(out.vmax, s.vx); out.v = s.vx; out.lift = out.lift || s.liftWheel; out.ay = Math.max(out.ay, Math.abs(s.ay));
+  }
+  return { out, P, s };
+}
+const f1 = v => v.toFixed(1), f0 = v => v.toFixed(0);
+function grade(val, lim) { return val > lim ? 'fail' : val > 0.8 * lim ? 'warn' : 'ok'; }
+function worst(...g) { return g.includes('fail') ? 'fail' : g.includes('warn') ? 'warn' : 'ok'; }
+function runAll() {
+  const res = [];
+  // 1 launch in low
+  {
+    const { out, P } = runTest(() => ({ thr: 1, steer: 0, shift: 'L' }), 2.5);
+    const g = worst(grade(out.pk.side, P.lim.stub), grade(out.pk.pin, P.lim.pin), grade(out.pk.tooth, P.lim.tooth), grade(out.pk.bevel, P.lim.tooth));
+    res.push({ g, h: 'Full-throttle launch in low gear',
+      v: `0–10 km/h in ${out.t10 ? f1(out.t10) + ' s' : '—'} · peak ${f0(out.pk.I)} A · side-gear stub ${f1(out.pk.side)} of ${P.lim.stub} N·m · pinion stub ${f1(out.pk.pin)} N·m · bevel teeth ${f0(out.pk.bevel)} of ${P.lim.tooth} N · gearbox teeth ${f0(out.pk.tooth)} N`,
+      p: g === 'ok' ? 'Pulls away cleanly.' : out.pk.side > P.lim.stub || out.pk.bevel > P.lim.tooth ? 'The first instant of a full-throttle launch is the hardest moment for the diff: the printed stubs and/or bevel teeth are over their estimated limit. Lower the ESC current limit or upgrade the stubs.' : 'Close to the limit; a current limit adds margin.' });
+  }
+  // 2 top speed in high (starting from standstill in high)
+  {
+    const { out, P } = runTest(() => ({ thr: 1, steer: 0, shift: 'H' }), 10, { gear: 'H', target: 'H' });
+    const g = worst(grade(out.pk.side, P.lim.stub), out.t10 === null ? 'fail' : 'ok');
+    res.push({ g, h: 'Top speed in high gear (start in high)',
+      v: `top ${f1(out.vmax * KMH)} km/h · 0–10 km/h ${out.t10 ? f1(out.t10) + ' s' : 'not reached'} · side stub ${f1(out.pk.side)} N·m · ${f0(out.pk.I)} A peak`,
+      p: out.t10 === null ? 'Too weak to get going in high — start in low.' : 'High gear can start on its own but slowly; shifting from low is quicker.' });
+  }
+  // 3 shift at full throttle vs lift-shift
+  {
+    const hard = runTest((tm, s) => ({ thr: 1, steer: 0, shift: s.vx * KMH > 12 ? 'H' : 'L' }), 4).out;
+    const P = params();
+    const soft = runTest((tm, s, o) => {
+      if (s.vx * KMH > 12 && !o.at) o.at = tm;
+      if (!o.at) return { thr: 1, steer: 0, shift: 'L' };
+      if (s.gear === 'N') return { thr: P.Ke * s.ww * P.gh * P.gd / P.V, steer: 0, shift: 'H' };   // rev-match
+      return { thr: 1, steer: 0, shift: 'H' };
+    }, 4).out;
+    const g = worst(grade(hard.pk.side, P.lim.stub) === 'fail' ? 'warn' : 'ok', grade(soft.pk.side, P.lim.stub));
+    res.push({ g, h: 'Shifting low → high at 12 km/h',
+      v: `throttle held through the shift: ${f1(hard.pk.side)} N·m on each stub · rev-matched shift: ${f1(soft.pk.side)} N·m (limit ${P.lim.stub})`,
+      p: hard.pk.side > P.lim.stub ? `Works only with rev-matching. Held throttle makes the dogs snap in at the wrong speed (${f1(hard.pk.side / P.lim.stub)}× the stub limit). While the shift servo is in neutral, set the motor to the speed the new gear needs: a transmitter mix or a small Arduino between receiver and ESC can do it.` : 'Shift shock stays within limits.' });
+  }
+  // 4 full-lock turn, slowly accelerating
+  {
+    const { out, P, s } = runTest((tm) => ({ thr: clamp(tm / 8, 0, 0.6), steer: 1, shift: 'L' }), 8);
+    const R = P.L / Math.tan(P.dMax);
+    const g = out.lift ? 'fail' : 'ok';
+    res.push({ g, h: 'Full-lock turn, speeding up',
+      v: `turning circle ${f1(2 * (R + P.t / 2))} m across · grip limit ${f1(out.ay / G)} g · inside wheels ${out.lift ? 'lift — rolls over' : 'stay down'}`,
+      p: out.lift ? 'Rolls over before it slides.' : `It slides before it can tip: the track is wide (0.43 m) and the centre of mass low (${f0(P.h * 1000)} mm), so rollover needs about ${f1(P.t / 2 / P.h)} g.` });
+  }
+  // 5 steering at standstill, lock to lock
+  {
+    const { out, P } = runTest((tm) => ({ thr: 0, steer: Math.sin(tm * 3) > 0 ? 1 : -1, shift: 'L' }), 3);
+    const g = grade(out.pk.servo, P.lim.servo);
+    res.push({ g, h: 'Steering lock-to-lock while parked',
+      v: `servo needs ${f1(out.pk.servo * 100 / 9.81)} kg·cm of ${f1(P.lim.servo * 100 / 9.81)} · front wheel load up to ${f0(out.pk.beam)} N`,
+      p: g === 'ok' ? 'The MG996R has enough torque even scrubbing the tyres on the spot.' : 'Hard work for the servo on the spot; it frees up once rolling.' });
+  }
+  // 6 payload carrying (beam)
+  {
+    const { out, P } = runTest(() => ({ thr: -1, steer: 0, shift: 'L' }), 1.5, { vx: 4, ww: 4 / 0.09, wm: 4 / 0.09 * 3 * 4.8 });
+    const g = grade(out.pk.beam, P.lim.beam);
+    res.push({ g, h: 'Hard braking from 14 km/h (front axle load)',
+      v: `front wheel load up to ${f0(out.pk.beam)} N of ${P.lim.beam} N safe driving limit · payload ${S.pay} kg`,
+      p: g === 'ok' ? 'Front beam is comfortable.' : 'The printed front beam is getting close to its safe load; keep payload central or lighter.' });
+  }
+  $('tests').innerHTML = res.map(r => `<div class="test"><div class="tag ${r.g}">${r.g === 'ok' ? 'PASS' : r.g === 'warn' ? 'CLOSE' : 'FAIL'}</div><div><h3>${r.h}</h3><p class="vals">${r.v}</p><p>${r.p}</p></div></div>`).join('');
+  const fails = res.filter(r => r.g === 'fail').map(r => r.h.toLowerCase());
+  $('verdict').innerHTML = fails.length
+    ? `It drives and steers — <b>but ${fails.length === 1 ? 'one test breaks' : fails.length + ' tests break'} printed parts:</b> ${fails.join('; ')}. Details and fixes below.`
+    : res.some(r => r.g === 'warn') ? `It drives, steers and shifts. <b>Nothing breaks with these settings</b>, but check the warnings below.` : `It drives, steers and shifts, and <b>all tests stay within the estimated part limits</b> with these settings.`;
+}
+
+// ---------- live driving ----------
+const cv = $('cv'), cx = cv.getContext('2d'), tc = $('tc'), tx = tc.getContext('2d');
+let P = params(), car = fresh(), keys = {}, thr = 0, steer = 0, shiftReq = 'L', hist = [], skids = [], logs = [], last = performance.now(), acc = 0;
+const cones = []; for (let i = 0; i < 6; i++) cones.push([4 + i * 2.2, 0]);
+for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * Math.PI; cones.push([3 + 2.2 * Math.cos(a), -6 + 2.2 * Math.sin(a)]); }
+function note(txt, bad) { logs.unshift({ txt, bad, t: performance.now() }); logs = logs.slice(0, 3); }
+const ML = [
+  ['side', 'Side-gear stubs (diff)', s => s.Tside, () => P.lim.stub, 'N·m'],
+  ['pin', 'Pinion stub', s => s.Tpin, () => P.lim.pin, 'N·m'],
+  ['bevel', 'Crown & pinion teeth', s => s.bevel, () => P.lim.tooth, 'N'],
+  ['tooth', 'Gearbox teeth', s => s.tooth, () => P.lim.tooth, 'N'],
+  ['servo', 'Steering servo', s => s.servo * 10.2, () => P.lim.servo * 10.2, 'kg·cm'],
+  ['beam', 'Front beam (per wheel)', s => s.beam, () => P.lim.beam, 'N'],
+  ['trac', 'Rear grip used', s => s.trac, () => 1, '']
+];
+$('meters').innerHTML = ML.map(([k, n]) => `<div class="m"><div class="t"><span>${n}</span><span id="mv-${k}"></span></div><div class="bar"><i id="mb-${k}"></i>${k === 'trac' ? '' : '<b style="left:80%" title="limit"></b>'}</div></div>`).join('');
+const peaks = {};
+function meters() {
+  for (const [k, , f, lf, unit] of ML) {
+    const val = f(car), lim = lf();
+    peaks[k] = Math.max((peaks[k] || 0) * 0.995, val);
+    const pc = val / lim;
+    const el = $('mb-' + k);
+    el.style.width = Math.min(100, pc * (k === 'trac' ? 100 : 80)) + '%';   // tick mark = the limit, bar runs to 125 %
+    el.style.background = pc > 1 ? 'var(--red)' : pc > 0.8 ? 'var(--warn)' : 'var(--ok)';
+    $('mv-' + k).textContent = k === 'trac' ? f0(pc * 100) + ' %' : `${val < 10 ? f1(val) : f0(val)} / ${lim < 10 ? f1(lim) : f0(lim)} ${unit}`;
+    if (pc > 1 && k !== 'trac' && (!meters[k] || performance.now() - meters[k] > 2500)) { meters[k] = performance.now(); note(`${ML.find(m => m[0] === k)[1]} over its limit: ${f1(val)} of ${f1(lim)} ${unit}${car.spike > 0.3 && car.shiftAge < 0.5 ? ' (gear-shift shock)' : ''}`, true); }
+  }
+  $('spd').textContent = f1(Math.abs(car.vx) * KMH);
+  $('gear').textContent = car.gear;
+  $('amp').textContent = f0(Math.abs(car.I));
+  const nowT = performance.now(); logs = logs.filter(l => nowT - l.t < 8000);   // warnings fade after 8 s so old events don't look current
+  $('log').innerHTML = logs.map(l => `<p class="${l.bad ? 'bad' : ''}" style="opacity:${(1 - (nowT - l.t) / 8000 * 0.6).toFixed(2)}">${l.txt} <span style="opacity:.6">· ${f0((nowT - l.t) / 1000)} s ago</span></p>`).join('');
+}
+function inputs(dt) {
+  const up = keys.w || keys.arrowup || keys.thr, dn = keys.s || keys.arrowdown || keys.brk;
+  const tgt = up ? 1 : dn ? -1 : 0;
+  thr += clamp(tgt - thr, -dt * 4, dt * 4);
+  const st = (keys.a || keys.arrowleft || keys.left ? 1 : 0) - (keys.d || keys.arrowright || keys.right ? 1 : 0);
+  // like a real transmitter with steering dual-rate: at speed a full key press asks for no more turn than the tyres can hold
+  const vNow = Math.max(Math.abs(car.vx), 0.1), lim = Math.min(1, Math.atan(P.L * 0.75 * P.mu * G / (vNow * vNow)) / P.dMax);
+  steer += clamp(st * lim - steer, -dt * 3, dt * 3);
+  return { thr, steer, shift: shiftReq };
+}
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt;
+  const u = inputs(dt);
+  const prevGear = car.gear;
+  while (acc > 1 / 240) {
+    step(car, u, P, 1 / 240); acc -= 1 / 240;
+    car.shiftAge = (car.shiftAge || 0) + 1 / 240; if (car.gear !== prevGear) car.shiftAge = 0;
+    // skid marks only when a tyre is really sliding: wheelspin/lock-up, or the car going more than 6° sideways
+    if (Math.abs(car.slip) > 0.4 && Math.abs(car.vx) > 0.3 || Math.abs(Math.atan2(car.vy, Math.max(Math.abs(car.vx), 0.5))) > 0.105 && Math.hypot(car.vx, car.vy) > 1) {
+      const c = Math.cos(car.psi), s = Math.sin(car.psi);
+      for (const sd of [-1, 1]) skids.push([car.x - c * P.b - s * sd * 0.216, car.y - s * P.b + c * sd * 0.216]);
+      if (skids.length > 3000) skids.splice(0, 200);
+    }
+  }
+  if (prevGear !== car.gear && car.gear !== 'N' && car.spike > 0.3) note(`Shifted into ${car.gear}: ${f1(car.spike)} N·m shock on each stub (limit ${f1(P.lim.stub)})${car.spike > P.lim.stub ? ' — let off the throttle while shifting' : ''}`, car.spike > P.lim.stub);
+  hist.push([now, Math.abs(car.vx) * KMH, car.Tside]); while (hist.length && now - hist[0][0] > 10000) hist.shift();
+  draw(); tele(); meters();
+  requestAnimationFrame(frame);
+}
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const sc = Math.max(70, Math.min(w, h * 1.4) / 5.5);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.fillStyle = '#2b2e33'; cx.fillRect(0, 0, w, h);
+  cx.save(); cx.translate(w / 2, h / 2); cx.scale(sc, -sc); cx.translate(-car.x, -car.y);
+  // ground grid
+  cx.lineWidth = 1 / sc; cx.strokeStyle = 'rgba(255,255,255,.07)';
+  const x0 = Math.floor(car.x - w / sc), x1 = Math.ceil(car.x + w / sc), y0 = Math.floor(car.y - h / sc), y1 = Math.ceil(car.y + h / sc);
+  cx.beginPath(); for (let x = x0; x <= x1; x++) { cx.moveTo(x, y0); cx.lineTo(x, y1); } for (let y = y0; y <= y1; y++) { cx.moveTo(x0, y); cx.lineTo(x1, y); } cx.stroke();
+  // painted lines
+  cx.strokeStyle = '#ffc400'; cx.lineWidth = 0.05; cx.beginPath(); cx.moveTo(-3, 1.2); cx.lineTo(20, 1.2); cx.moveTo(-3, -1.2); cx.lineTo(20, -1.2); cx.stroke();
+  cx.beginPath(); cx.arc(3, -6, 2.2, 0, Math.PI * 2); cx.setLineDash([0.3, 0.25]); cx.stroke(); cx.setLineDash([]);
+  // skid marks
+  cx.fillStyle = 'rgba(10,10,10,.55)'; for (const [x, y] of skids) cx.fillRect(x - 0.025, y - 0.025, 0.05, 0.05);
+  // cones
+  for (const [x, y] of cones) { cx.fillStyle = '#ff6a1a'; cx.beginPath(); cx.arc(x, y, 0.1, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x, y, 0.045, 0, 7); cx.fill(); }
+  // car (body frame: x forward from the centre of mass, y left)
+  cx.translate(car.x, car.y); cx.rotate(car.psi);
+  const rb = -P.b, fa = P.a, tw = P.t / 2;
+  cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(rb - 0.12, -0.27, 0.78, 0.54);
+  cx.fillStyle = '#aaaab4'; cx.fillRect(rb - 0.06, -0.08, 0.58, 0.16); cx.fillRect(rb - 0.06, -0.108, 0.13, 0.216);
+  cx.fillStyle = '#78be78'; cx.fillRect(rb + 0.102, -0.067, 0.086, 0.107);
+  cx.fillStyle = '#5a5acd'; cx.fillRect(rb + 0.188, -0.067, 0.06, 0.056);
+  cx.fillStyle = '#26282c'; cx.fillRect(rb + 0.248, -0.06, 0.067, 0.042);
+  cx.fillStyle = '#3c8ce6'; cx.fillRect(rb + 0.19, 0.075, 0.04, 0.02);
+  cx.fillStyle = '#6eaad2'; cx.beginPath(); cx.arc(rb, 0, 0.045, 0, 7); cx.fill();
+  cx.strokeStyle = '#8c8c8c'; cx.lineWidth = 0.016; cx.beginPath(); cx.moveTo(rb, -tw); cx.lineTo(rb, tw); cx.stroke();
+  cx.fillStyle = '#78be78'; cx.fillRect(fa - 0.01, -0.185, 0.02, 0.37);
+  cx.fillStyle = '#e65a5a'; cx.fillRect(fa - 0.045, -0.06, 0.012, 0.12);
+  // Ackermann wheel angles
+  const d = car.d, Rt = Math.abs(d) > 1e-3 ? P.L / Math.tan(Math.abs(d)) : 1e9;
+  const din = Math.atan(P.L / (Rt - 0.17)), dout = Math.atan(P.L / (Rt + 0.17));
+  const dl = d > 0 ? din : -dout, dr = d > 0 ? dout : -din;
+  cx.strokeStyle = '#3cc8c8'; cx.lineWidth = 0.012; cx.beginPath(); cx.moveTo(fa - 0.038, -0.06); cx.lineTo(fa - 0.038 + 0.04 * Math.sin(-dr), -0.157); cx.moveTo(fa - 0.038, 0.06); cx.lineTo(fa - 0.038 + 0.04 * Math.sin(-dl), 0.157); cx.stroke();
+  const wheel = (x, y, ang) => { cx.save(); cx.translate(x, y); cx.rotate(ang); cx.fillStyle = '#16171a'; cx.fillRect(-0.09, -0.028, 0.18, 0.056); cx.fillStyle = '#e6e6eb'; cx.fillRect(-0.05, -0.012, 0.1, 0.024); cx.restore(); };
+  wheel(rb, tw, 0); wheel(rb, -tw, 0); wheel(fa, tw, dl); wheel(fa, -tw, dr);
+  cx.restore();
+}
+function tele() {
+  const w = tc.clientWidth, h = tc.clientHeight, dpr = devicePixelRatio || 1;
+  if (tc.width !== Math.round(w * dpr)) { tc.width = Math.round(w * dpr); tc.height = Math.round(h * dpr); }
+  tx.setTransform(dpr, 0, 0, dpr, 0, 0); tx.clearRect(0, 0, w, h);
+  if (hist.length < 2) return;
+  const now = hist[hist.length - 1][0];
+  const X = t => w - (now - t) / 10000 * w;
+  const vMax = Math.max(20, ...hist.map(e => e[1])), tMax = Math.max(P.lim.stub * 1.5, ...hist.map(e => e[2]));
+  const line = (i, mx, col) => { tx.strokeStyle = col; tx.lineWidth = 2; tx.beginPath(); hist.forEach((e, j) => { const y = h - 6 - e[i] / mx * (h - 14); j ? tx.lineTo(X(e[0]), y) : tx.moveTo(X(e[0]), y); }); tx.stroke(); };
+  const ly = h - 6 - P.lim.stub / tMax * (h - 14);
+  tx.strokeStyle = '#8a8f96'; tx.setLineDash([5, 4]); tx.beginPath(); tx.moveTo(0, ly); tx.lineTo(w, ly); tx.stroke(); tx.setLineDash([]);
+  line(1, vMax, '#ffc400'); line(2, tMax, '#e5322d');
+}
+
+// ---------- events ----------
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  keys[k] = true;
+  if (k === 'q') shiftReq = 'L';
+  if (k === 'e') shiftReq = 'H';
+  if (k === 'r') resetCar();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { keys = {}; });
+for (const b of document.querySelectorAll('.pads button')) {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); b.classList.add('on'); if (k === 'low') shiftReq = 'L'; else if (k === 'high') shiftReq = 'H'; else if (k === 'reset') resetCar(); else keys[k] = true; };
+  const off = () => { b.classList.remove('on'); keys[k] = false; };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+}
+function resetCar() { car = fresh(); shiftReq = 'L'; skids = []; note('Car reset'); }
+function syncLabels() {
+  $('payv').textContent = S.pay + ' kg';
+  $('ilimv').textContent = S.ilim >= 100 ? 'off' : S.ilim + ' A';
+}
+function readCtl() {
+  S.pay = +$('pay').value; S.ilim = +$('ilim').value; S.bat = +$('bat').value; S.surf = +$('surf').value; S.stub = +$('stub').value;
+  P = params(); syncLabels();
+}
+for (const id of ['pay', 'ilim', 'bat', 'surf', 'stub']) $(id).addEventListener('input', () => { readCtl(); clearTimeout(readCtl.t); readCtl.t = setTimeout(runAll, 250); });
+$('run').addEventListener('click', runAll);
+$('rst').addEventListener('click', resetCar);
+cv.addEventListener('pointerdown', () => cv.focus());
+
+function start(saved) {
+  if (saved && typeof saved === 'object') {
+    for (const id of ['pay', 'ilim', 'bat', 'surf', 'stub']) if (saved[id] !== undefined) $(id).value = saved[id];
+  }
+  readCtl(); runAll(); note('Click the lot, then W to drive. Try a full-throttle launch, then lower the current limit.');
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+}
+window.claude?.hot?.snapshot?.(() => ({ pay: S.pay, ilim: S.ilim, bat: S.bat, surf: S.surf, stub: S.stub }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

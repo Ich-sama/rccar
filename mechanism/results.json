@@ -1,0 +1,242 @@
+{
+ "tests": [
+  {
+   "name": "Dog clutch engages high gear",
+   "status": "pass",
+   "detail": "Dogs drop in over a 20\u00b0 window (backlash), so the collar finds a gap within a few degrees of rotation.",
+   "motion": null,
+   "worst": null
+  },
+  {
+   "name": "Dog clutch engages low gear",
+   "status": "pass",
+   "detail": "Dogs drop in over a 20\u00b0 window (backlash), so the collar finds a gap within a few degrees of rotation.",
+   "motion": null,
+   "worst": null
+  },
+  {
+   "name": "Drivetrain turns in high gear",
+   "status": "pass",
+   "detail": "Motor \u2192 gears \u2192 dog collar \u2192 output shaft \u2192 crown and pinion \u2192 side gears \u2192 rear wheels all turn through several tooth pitches without touching anything they shouldn't.",
+   "motion": "drive_high",
+   "worst": 0
+  },
+  {
+   "name": "Drivetrain turns in low gear",
+   "status": "pass",
+   "detail": "Motor \u2192 gears \u2192 dog collar \u2192 output shaft \u2192 crown and pinion \u2192 side gears \u2192 rear wheels all turn through several tooth pitches without touching anything they shouldn't.",
+   "motion": "drive_low",
+   "worst": 0
+  },
+  {
+   "name": "Shift fork and rod slide",
+   "status": "pass",
+   "detail": "Collar, fork, rod and clevis slide the full \u00b14.5 mm without touching the case or gears.",
+   "motion": "shift",
+   "worst": 0
+  },
+  {
+   "name": "Shift servo linkage can move",
+   "status": "pass",
+   "detail": "The servo turns about \u00b118\u00b0 to move the collar \u00b14.5 mm; the link stays within 0.01 mm of its length.",
+   "motion": "shift",
+   "worst": 0.010991783804833233
+  },
+  {
+   "name": "Steering lock to lock",
+   "status": "pass",
+   "detail": "Rack \u00b115 mm turns the wheels -22\u00b0 to 27\u00b0 (left) with tie rods, knuckles, hubs and wheels clear of everything.",
+   "motion": "steer",
+   "worst": 0
+  },
+  {
+   "name": "Differential lets the rear wheels turn at different speeds",
+   "status": "pass",
+   "detail": "With the crown held still, the left wheel turns forward and the right backward through the spider gears without any clash.",
+   "motion": "diff",
+   "worst": 0
+  },
+  {
+   "name": "Gears stay in place on their shafts",
+   "status": "pass",
+   "detail": "The free gears have at most 0.0 mm of end play.",
+   "motion": null,
+   "worst": null
+  },
+  {
+   "name": "Nothing can slide off",
+   "status": "pass",
+   "detail": "Every other moving part is trapped between neighbours (largest end play 1.5 mm); see the table.",
+   "motion": null,
+   "worst": null
+  }
+ ],
+ "slides": [
+  {
+   "part": "High gear (35T) on the output shaft",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "plus": [
+    0.0,
+    "gear_spacers"
+   ],
+   "minus": [
+    0.0,
+    "gear_spacers"
+   ],
+   "why": ""
+  },
+  {
+   "part": "Low gear (45T) on the output shaft",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "plus": [
+    0.0,
+    "gear_spacers"
+   ],
+   "minus": [
+    0.0,
+    "gear_spacers"
+   ],
+   "why": ""
+  },
+  {
+   "part": "Crown + spiders + cross pin",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "plus": [
+    0.0,
+    "bearings_differential#4"
+   ],
+   "minus": [
+    0.0,
+    "diff_pinion_v2"
+   ],
+   "why": ""
+  },
+  {
+   "part": "Left side gear + rear axle + wheel",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "plus": [
+    1.5,
+    "diff_crown_v2"
+   ],
+   "minus": [
+    0.0,
+    "diff_spider_v2_front"
+   ],
+   "why": ""
+  },
+  {
+   "part": "Spider gear on the cross pin",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "plus": [
+    1.0,
+    "diff_crown_v2"
+   ],
+   "minus": [
+    0.0,
+    "diff_side_gear_v2_left"
+   ],
+   "why": ""
+  },
+  {
+   "part": "Steering rack (up/down)",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "plus": [
+    0.5,
+    "rack_housing"
+   ],
+   "minus": [
+    0.5,
+    "rack_housing"
+   ],
+   "why": ""
+  },
+  {
+   "part": "Front tyre on its rim",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "plus": [
+    0.0,
+    "wheel_rim_FL"
+   ],
+   "minus": [
+    0.0,
+    "wheel_rim_FL"
+   ],
+   "why": ""
+  },
+  {
+   "part": "Pinion + output shaft assembly",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "plus": [
+    0.0,
+    "gear_spacers"
+   ],
+   "minus": [
+    0.0,
+    "gear_spacers"
+   ],
+   "why": ""
+  }
+ ],
+ "notes": [
+  "Steering range: left wheel -21.8..26.7\u00b0, right wheel -26.7..21.8\u00b0 for rack \u00b115 mm"
+ ],
+ "time_s": 1307,
+ "fixed": [
+  {
+   "name": "Bevel pinion didn't match the crown",
+   "detail": "The crown is module 3 but the pinion was module 2.5, and the pinion axis sat 1 mm off the crown's cone apex: 43\u201349 mm\u00b3 of overlap at every angle, so they could not turn. New pinion head: 9 teeth, module 3, 0.15 mm backlash, on your original shaft; the gearbox moved 1 mm to put it on the apex."
+  },
+  {
+   "name": "Dog clutch had no backlash",
+   "detail": "30\u00b0 dogs in 30\u00b0 gaps: the collar fitted at only one exact angle (1\u00b0 window). Dogs are now 20\u00b0 wide, giving a 20\u00b0 window."
+  },
+  {
+   "name": "Shift linkage was at dead centre",
+   "detail": "The servo lever and the link were in one straight line, so the servo could barely move the rod and the collar position wasn't controlled. The servo now sits beside the clevis with the link along the rod: \u00b118\u00b0 of servo = \u00b14.5 mm."
+  },
+  {
+   "name": "Free gears could slide 6\u201312 mm on the output shaft",
+   "detail": "New gear_spacers clamp the bearing inner races, so the gears have no end play."
+  },
+  {
+   "name": "Steering arm hit the C-hub at full lock",
+   "detail": "Deeper notch in each C-hub; full lock is now 27\u00b0 inside / 22\u00b0 outside with clearance."
+  },
+  {
+   "name": "Final-drive ratio",
+   "detail": "36:9 teeth is 4:1, not the 4.8:1 used before. Overall 12:1 in low and 5.6:1 in high; the driving simulation is corrected."
+  }
+ ]
+}

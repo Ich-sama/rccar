@@ -380,8 +380,7 @@ async function start(saved) {
   if (saved && saved.others !== undefined) $('others').checked = saved.others;
   requestAnimationFrame(t => { lastT = t; requestAnimationFrame(loop); });
 }
-window.claude?.hot?.snapshot?.(() => ({ cur, cam: { ...cam, tgt: [...cam.tgt] }, ghost: $('ghost').checked, others: $('others').checked }));
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+start({});
 }
 </script>
 </body>
